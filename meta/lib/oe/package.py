@@ -23,13 +23,14 @@ def runstrip(arg):
     # kernel module    
     if elftype & 16:
         stripcmd.extend(["--strip-debug", "--remove-section=.comment",
-            "--remove-section=.note", "--preserve-dates"])
+            "--remove-section=.note", "--preserve-dates", "--strip-unneeded"])
     # .so and shared library
     elif ".so" in file and elftype & 8:
         stripcmd.extend(["--remove-section=.comment", "--remove-section=.note", "--strip-unneeded"])
     # shared or executable:
     elif elftype & 8 or elftype & 4:
-        stripcmd.extend(["--remove-section=.comment", "--remove-section=.note"])
+        stripcmd.extend(["--remove-section=.comment", "--remove-section=.note",
+            "--strip-unneeded"])
 
     stripcmd.append(file)
     bb.debug(1, "runstrip: %s" % stripcmd)
