@@ -73,6 +73,7 @@ SRC_URI = "\
            file://CVE-2023-4039.patch \
            file://0040-GCOV-do-not-mangle-.gcno-files.patch \
            file://0041-Disable-Selftest.patch \
+           ${@bb.utils.contains('DISTRO_FEATURES', 'leak_sanitizer use_lsan', 'file://0043-lsan-support-arm.patch', '', d)} \ 
 "
 SANITIER_PATCH = "${@bb.utils.contains('DISTRO_FEATURES', 'leak_sanitizer', 'file://0042-relax_DEEPBIND_for_sanitizer.patch', '', d)}"
 
