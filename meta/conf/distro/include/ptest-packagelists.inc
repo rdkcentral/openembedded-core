@@ -148,6 +148,8 @@ PTESTS_SLOW = "\
 
 RDK_WRYNOSE_PTESTS_SLOW = " \
     file \
+    grep \
+    iproute2 \
     iptables \
     kbd \
     libatomic-ops \
@@ -158,10 +160,18 @@ RDK_WRYNOSE_PTESTS_SLOW = " \
     liburcu \
     libxcrypt \
     libxslt \
+    make \
     ncurses \
     opkg-utils \
     zstd \
 "
+RDK_WRYNOSE_PTESTS_FAST = " \
+    psmisc \
+"
+
+PTESTS_FAST:append:rdk-arm64-wrynose = " ${RDK_WRYNOSE_PTESTS_FAST}"
+PTESTS_FAST:append:rdk-arm7a-wrynose = " ${RDK_WRYNOSE_PTESTS_FAST}"
+PTESTS_FAST:append:rdk-arm7ve-wrynose = " ${RDK_WRYNOSE_PTESTS_FAST}"
 PTESTS_SLOW:append:rdk-arm64-wrynose = " ${RDK_WRYNOSE_PTESTS_SLOW}"
 PTESTS_SLOW:append:rdk-arm7a-wrynose = " ${RDK_WRYNOSE_PTESTS_SLOW}"
 PTESTS_SLOW:append:rdk-arm7ve-wrynose = " ${RDK_WRYNOSE_PTESTS_SLOW}"
