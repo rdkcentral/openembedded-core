@@ -117,20 +117,36 @@ PTESTS_SLOW = "\
     dpkg \
     e2fsprogs \
     elfutils \
+    file \
     gettext \
+    grep \
     glib-2.0 \
     gnutls \
     gstreamer1.0 \
+    iptables \
+    iproute2 \
+    kbd \
     less \
+    libatomic-ops \
+    libcap \
     libevent \
+    libffi \
     libgcrypt \
     libmodule-build-perl \
+    libpcap \
     libpng \
+    libtool \
+    liburcu \
+    libxcrypt \
+    libxslt \
     ${@bb.utils.contains('DISTRO_FEATURES', 'seccomp', 'libseccomp', '',d)} \
     lttng-tools \
     lz4 \
+    make \
+    ncurses \
     openssh \
     openssl \
+    opkg-utils \
     parted \
     perl \
     python3 \
@@ -144,6 +160,7 @@ PTESTS_SLOW = "\
     tcl \
     tcl8 \
     util-linux \
+    zstd \
 "
 
 # python3 ptests hang on qemuriscv64
@@ -179,6 +196,7 @@ PTESTS_PROBLEMS = "\
     ruby \
     rt-tests \
     bash \
+    binutils \
     ifupdown \
     libinput \
     libpam \
