@@ -103,6 +103,10 @@ class SignatureGeneratorOEBasicHashMixIn(object):
         self.unlockedrecipes = (data.getVar("SIGGEN_UNLOCKED_RECIPES") or
                                 "").split()
         self.unlockedrecipes = { k: "" for k in self.unlockedrecipes }
+        if data.getVar("UNLOCK_RECIPE_DEPS") == "false":
+            self.unlockrecipedeps = False
+        else:
+            self.unlockrecipedeps = True
         self.buildarch = data.getVar('BUILD_ARCH')
         self._internal = False
         pass
@@ -182,8 +186,12 @@ class SignatureGeneratorOEBasicHashMixIn(object):
             # current recipe should be unlocked as well.
             depnames = [ recipename_from_dep(x) for x in deps if mc == bb.runqueue.mc_from_tid(x)]
             if any(x in y for y in depnames for x in self.unlockedrecipes):
-                self.unlockedrecipes[recipename] = ''
-                unlocked = True
+                if self.unlockrecipedeps:
+                    bb.note("Unlocking recipe [%s]" % (recipename))
+                    self.unlockedrecipes[recipename] = ''
+                    unlocked = True
+                else:
+                    bb.warn("Ignoring recipe unlocking for [%s]" % (recipename))
 
         if not unlocked and recipename in self.lockedsigs:
             if task in self.lockedsigs[recipename]:
@@ -434,7 +442,7 @@ def find_sstate_manifest(taskdata, taskdata2, taskname, d, multilibcache):
         d2 = multilibcache[variant]
 
     if taskdata.endswith("-native"):
-        pkgarchs = ["${BUILD_ARCH}", "${BUILD_ARCH}_${ORIGNATIVELSBSTRING}"]
+        pkgarchs = ["${BUILD_ARCH}"]
     elif taskdata.startswith("nativesdk-"):
         pkgarchs = ["${SDK_ARCH}_${SDK_OS}", "allarch"]
     elif "-cross-canadian" in taskdata:
@@ -477,13 +485,6 @@ def OEOuthashBasic(path, sigfile, task, d):
     h = hashlib.sha256()
     prev_dir = os.getcwd()
     include_owners = os.environ.get('PSEUDO_DISABLED') == '0'
-    if "package_write_" in task or task == "package_qa":
-        include_owners = False
-    include_timestamps = False
-    include_root = True
-    if task == "package":
-        include_timestamps = d.getVar('BUILD_REPRODUCIBLE_BINARIES') == '1'
-        include_root = False
     extra_content = d.getVar('HASHEQUIV_HASH_VERSION')
 
     try:
@@ -554,14 +555,9 @@ def OEOuthashBasic(path, sigfile, task, d):
                     try:
                         update_hash(" %10s" % pwd.getpwuid(s.st_uid).pw_name)
                         update_hash(" %10s" % grp.getgrgid(s.st_gid).gr_name)
-                    except KeyError as e:
+                    except KeyError:
                         bb.warn("KeyError in %s" % path)
-                        msg = ("KeyError: %s\nPath %s is owned by uid %d, gid %d, which doesn't match "
-                            "any user/group on target. This may be due to host contamination." % (e, path, s.st_uid, s.st_gid))
-                        raise Exception(msg).with_traceback(e.__traceback__)
-
-                if include_timestamps:
-                    update_hash(" %10d" % s.st_mtime)
+                        raise
 
                 update_hash(" ")
                 if stat.S_ISBLK(s.st_mode) or stat.S_ISCHR(s.st_mode):
@@ -594,8 +590,7 @@ def OEOuthashBasic(path, sigfile, task, d):
                 update_hash("\n")
 
             # Process this directory and all its child files
-            if include_root or root != ".":
-                process(root)
+            process(root)
             for f in files:
                 if f == 'fixmepath':
                     continue

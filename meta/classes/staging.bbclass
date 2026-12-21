@@ -27,15 +27,11 @@ SYSROOT_DIRS_BLACKLIST = " \
     ${mandir} \
     ${docdir} \
     ${infodir} \
-    ${datadir}/X11/locale \
     ${datadir}/applications \
-    ${datadir}/bash-completion \
     ${datadir}/fonts \
     ${datadir}/gtk-doc/html \
-    ${datadir}/installed-tests \
     ${datadir}/locale \
     ${datadir}/pixmaps \
-    ${datadir}/terminfo \
     ${libdir}/${BPN}/ptest \
 "
 
@@ -267,10 +263,6 @@ python extend_recipe_sysroot() {
     pn = d.getVar("PN")
     stagingdir = d.getVar("STAGING_DIR")
     sharedmanifests = d.getVar("COMPONENTS_DIR") + "/manifests"
-    # only needed by multilib cross-canadian since it redefines RECIPE_SYSROOT
-    manifestprefix = d.getVar("RECIPE_SYSROOT_MANIFEST_SUBDIR")
-    if manifestprefix:
-        sharedmanifests = sharedmanifests + "/" + manifestprefix
     recipesysroot = d.getVar("RECIPE_SYSROOT")
     recipesysrootnative = d.getVar("RECIPE_SYSROOT_NATIVE")
 
@@ -412,7 +404,7 @@ python extend_recipe_sysroot() {
         if os.path.islink(f) and not os.path.exists(f):
             bb.note("%s no longer exists, removing from sysroot" % f)
             lnk = os.readlink(f.replace(".complete", ""))
-            sstate_clean_manifest(depdir + "/" + lnk, d, canrace=True, prefix=workdir)
+            sstate_clean_manifest(depdir + "/" + lnk, d, workdir)
             os.unlink(f)
             os.unlink(f.replace(".complete", ""))
 
@@ -457,7 +449,7 @@ python extend_recipe_sysroot() {
             fl = depdir + "/" + l
             bb.note("Task %s no longer depends on %s, removing from sysroot" % (mytaskname, l))
             lnk = os.readlink(fl)
-            sstate_clean_manifest(depdir + "/" + lnk, d, canrace=True, prefix=workdir)
+            sstate_clean_manifest(depdir + "/" + lnk, d, workdir)
             os.unlink(fl)
             os.unlink(fl + ".complete")
 
@@ -478,7 +470,7 @@ python extend_recipe_sysroot() {
                 continue
             else:
                 bb.note("%s exists in sysroot, but is stale (%s vs. %s), removing." % (c, lnk, c + "." + taskhash))
-                sstate_clean_manifest(depdir + "/" + lnk, d, canrace=True, prefix=workdir)
+                sstate_clean_manifest(depdir + "/" + lnk, d, workdir)
                 os.unlink(depdir + "/" + c)
                 if os.path.lexists(depdir + "/" + c + ".complete"):
                     os.unlink(depdir + "/" + c + ".complete")

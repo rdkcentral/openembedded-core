@@ -34,7 +34,6 @@ class OESSHTarget(OETarget):
         self.timeout = timeout
         self.user = user
         ssh_options = [
-                '-o', 'HostKeyAlgorithms=+ssh-rsa',
                 '-o', 'UserKnownHostsFile=/dev/null',
                 '-o', 'StrictHostKeyChecking=no',
                 '-o', 'LogLevel=ERROR'
@@ -108,16 +107,13 @@ class OESSHTarget(OETarget):
             scpCmd = self.scp + [localSrc, remotePath]
             return self._run(scpCmd, ignore_status=False)
 
-    def copyFrom(self, remoteSrc, localDst, warn_on_failure=False):
+    def copyFrom(self, remoteSrc, localDst):
         """
             Copy file from target.
         """
         remotePath = '%s@%s:%s' % (self.user, self.ip, remoteSrc)
         scpCmd = self.scp + [remotePath, localDst]
-        (status, output) = self._run(scpCmd, ignore_status=warn_on_failure)
-        if warn_on_failure and status:
-            self.logger.warning("Copy returned non-zero exit status %d:\n%s" % (status, output))
-        return (status, output)
+        return self._run(scpCmd, ignore_status=False)
 
     def copyDirTo(self, localSrc, remoteDst):
         """
@@ -225,9 +221,6 @@ def SSHCall(command, logger, timeout=None, **opts):
                             logger.debug('Partial data from SSH call: %s' % data)
                             endtime = time.time() + timeout
                 except InterruptedError:
-                    continue
-                except BlockingIOError:
-                    logger.debug('BlockingIOError')
                     continue
 
             # process hasn't returned yet

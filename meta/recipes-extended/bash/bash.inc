@@ -1,6 +1,5 @@
 SUMMARY = "An sh-compatible command language interpreter"
 HOMEPAGE = "http://tiswww.case.edu/php/chet/bash/bashtop.html"
-DESCRIPTION = "Bash is the GNU Project's Bourne Again SHell, a complete implementation of the IEEE POSIX and Open Group shell specification with interactive command line editing, job control on architectures that support it, csh-like features such as history substitution and brace expansion, and a slew of other features."
 SECTION = "base/shell"
 
 DEPENDS = "ncurses bison-native virtual/libiconv"
@@ -47,11 +46,6 @@ do_compile_prepend() {
 
 do_compile_ptest () {
 	oe_runmake buildtest
-}
-
-do_install_prepend () {
-	# Ensure determinism as this counter increases for each make call
-	rm -f ${B}/.build
 }
 
 do_install_append () {
