@@ -48,7 +48,7 @@ do_install () {
 	done
 }
 
-do_stash_locale() {
+do_install_locale() {
 	:
 }
 

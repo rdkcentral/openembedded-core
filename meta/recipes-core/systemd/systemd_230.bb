@@ -4,7 +4,7 @@ PROVIDES = "udev"
 
 PE = "1"
 
-DEPENDS = "kmod docbook-sgml-dtd-4.1-native intltool-native gperf-native acl readline libcap libcgroup qemu-native util-linux"
+DEPENDS = "kmod intltool-native gperf-native acl readline libcap libcgroup qemu-native util-linux"
 
 SECTION = "base/shell"
 
@@ -39,36 +39,51 @@ SRC_URI += " \
            file://validate-user.patch \
            file://Ensure-kdbus-isn-t-used-3501.patch \
 "
+SRC_URI_append_libc-musl = " \
+           file://0001-shared-missing.h-check-for-missing-canonicalize_file.patch \
+           file://0002-shared-missing.h-check-for-missing-strndupa.patch \
+           file://0003-udevadm-hwdb-don-t-use-glibc-specific-qsort_r.patch \
+           file://0004-hwdb-don-t-use-glibc-specific-qsort_r.patch \
+           file://0005-don-t-fail-if-GLOB_BRACE-is-not-defined.patch \
+           file://0006-shared-missing.h-check-for-missing-__compar_fn_t-typ.patch \
+           file://0007-shared-utmp-wtmp-don-t-fail-if-libc-doesn-t-support-.patch \
+           file://0008-add-fallback-parse_printf_format-implementation.patch \
+           file://0009-fix-includes.patch \
+           file://0010-check-for-_POSIX_C_SOURCE-instead-of-__USE_POSIX.patch \
+           file://0011-assigning-stdout-and-stderr-is-not-allowed.patch \
+           file://0012-tmpfiles.c-disable-use-of-GLOB_ALTDIRFUNC-HACK.patch \
+           file://0013-netlink-types.c-include-netinet-if_ether.h-before-li.patch \
+           file://0014-ethtool-util.c-include-netinet-if_ether.h-before-lin.patch \
+           file://0015-fix-misc-missing-includes.patch \
+           file://0016-replace-glibc-specific-random_r-with-jrand48.patch \
+           file://0017-disable-test-nss.patch \
+           file://0018-don-t-pass-AT_SYMLINK_NOFOLLOW-flag-to-faccessat.patch \
+"
 SRC_URI_append_libc-uclibc = "\
            file://0002-units-Prefer-getty-to-agetty-in-console-setup-system.patch \
 "
 SRC_URI_append_qemuall = " file://0001-core-device.c-Change-the-default-device-timeout-to-2.patch"
 
+USE_LDCONFIG ?= "1"
+
 PACKAGECONFIG ??= "xz \
-                   ldconfig \
+                   ${@base_conditional('USE_LDCONFIG', '1', 'ldconfig', '', d)} \
                    ${@bb.utils.contains('DISTRO_FEATURES', 'pam', 'pam', '', d)} \
                    ${@bb.utils.contains('DISTRO_FEATURES', 'x11', 'xkbcommon', '', d)} \
                    ${@bb.utils.contains('DISTRO_FEATURES', 'selinux', 'selinux', '', d)} \
                    ${@bb.utils.contains('DISTRO_FEATURES', 'wifi', 'rfkill', '', d)} \
                    ${@bb.utils.contains('MACHINE_FEATURES', 'efi', 'efi', '', d)} \
                    binfmt \
-                   randomseed \
-                   machined \
                    backlight \
-                   quotacheck \
-                   hostnamed \
                    ${@bb.utils.contains('TCLIBC', 'glibc', 'myhostname sysusers', '', d)} \
                    hibernate \
-                   timedated \
                    timesyncd \
-                   localed \
                    ima \
-                   smack \
-                   logind \
                    firstboot \
                    utmp \
                    polkit \
 "
+PACKAGECONFIG_remove_libc-musl = "resolved"
 PACKAGECONFIG_remove_libc-musl = "selinux"
 PACKAGECONFIG_remove_libc-musl = "smack"
 
@@ -162,9 +177,6 @@ EXTRA_OECONF = " --with-rootprefix=${rootprefix} \
                "
 # per the systemd README, define VALGRIND=1 to run under valgrind
 CFLAGS .= "${@bb.utils.contains('PACKAGECONFIG', 'valgrind', ' -DVALGRIND=1', '', d)}"
-
-# disable problematic GCC 5.2 optimizations [YOCTO #8291]
-FULL_OPTIMIZATION_append_arm = " -fno-schedule-insns -fno-schedule-insns2"
 
 do_configure_prepend() {
 	export NM="${HOST_PREFIX}gcc-nm"
@@ -312,7 +324,7 @@ USERADD_PARAM_${PN} += "${@bb.utils.contains('PACKAGECONFIG', 'timesyncd', '--sy
 USERADD_PARAM_${PN} += "${@bb.utils.contains('PACKAGECONFIG', 'networkd', '--system -d / -M --shell /bin/nologin systemd-network;', '', d)}"
 USERADD_PARAM_${PN} += "${@bb.utils.contains('PACKAGECONFIG', 'coredump', '--system -d / -M --shell /bin/nologin systemd-coredump;', '', d)}"
 USERADD_PARAM_${PN} += "${@bb.utils.contains('PACKAGECONFIG', 'resolved', '--system -d / -M --shell /bin/nologin systemd-resolve;', '', d)}"
-GROUPADD_PARAM_${PN} = "-r lock; -r systemd-journal"
+GROUPADD_PARAM_${PN} = "-r lock; -r systemd-journal; -r wheel"
 USERADD_PARAM_${PN}-extra-utils += "--system -d / -M --shell /bin/nologin systemd-bus-proxy;"
 
 FILES_${PN}-analyze = "${bindir}/systemd-analyze"
@@ -591,8 +603,4 @@ pkg_prerm_udev-hwdb () {
 python () {
     if not bb.utils.contains ('DISTRO_FEATURES', 'systemd', True, False, d):
         raise bb.parse.SkipPackage("'systemd' not in DISTRO_FEATURES")
-
-    import re
-    if re.match('.*musl*', d.getVar('TARGET_OS', True)) != None:
-        raise bb.parse.SkipPackage("Not _yet_ supported on musl based targets")
 }
