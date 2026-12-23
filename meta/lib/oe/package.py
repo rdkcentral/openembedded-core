@@ -18,24 +18,23 @@ def runstrip(arg):
         newmode = origmode | stat.S_IWRITE | stat.S_IREAD
         os.chmod(file, newmode)
 
-    stripcmd = [strip]
+    extraflags = ""
 
     # kernel module    
     if elftype & 16:
-        stripcmd.extend(["--strip-debug", "--remove-section=.comment",
-            "--remove-section=.note", "--preserve-dates"])
+        extraflags = "--strip-debug --remove-section=.comment --remove-section=.note --preserve-dates --strip-unneeded --remove-section=.pdr"
     # .so and shared library
     elif ".so" in file and elftype & 8:
-        stripcmd.extend(["--remove-section=.comment", "--remove-section=.note", "--strip-unneeded"])
+        extraflags = "--remove-section=.comment --remove-section=.note --strip-unneeded --remove-section=.pdr"
     # shared or executable:
     elif elftype & 8 or elftype & 4:
-        stripcmd.extend(["--remove-section=.comment", "--remove-section=.note"])
+        extraflags = "--remove-section=.comment --remove-section=.note --strip-unneeded --remove-section=.pdr"
 
-    stripcmd.append(file)
+    stripcmd = "'%s' %s '%s'" % (strip, extraflags, file)
     bb.debug(1, "runstrip: %s" % stripcmd)
 
     try:
-        output = subprocess.check_output(stripcmd, stderr=subprocess.STDOUT)
+        output = subprocess.check_output(stripcmd, stderr=subprocess.STDOUT, shell=True)
     except subprocess.CalledProcessError as e:
         bb.error("runstrip: '%s' strip command failed with %s (%s)" % (stripcmd, e.returncode, e.output))
 
