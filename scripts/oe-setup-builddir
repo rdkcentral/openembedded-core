@@ -113,10 +113,10 @@ if [ ! -z "$SHOWYPDOC" ]; then
     cat <<EOM
 The Yocto Project has extensive documentation about OE including a reference
 manual which can be found at:
-    https://docs.yoctoproject.org
+    http://yoctoproject.org/documentation
 
 For more information about OpenEmbedded see their website:
-    https://www.openembedded.org/
+    http://www.openembedded.org/
 
 EOM
 #    unset SHOWYPDOC

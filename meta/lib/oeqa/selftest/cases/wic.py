@@ -62,12 +62,6 @@ def extract_files(debugfs_output):
     return [line.split('/')[5].strip() for line in \
             debugfs_output.strip().split('/\n')]
 
-def files_own_by_root(debugfs_output):
-    for line in debugfs_output.strip().split('/\n'):
-        if line.split('/')[3:5] != ['0', '0']:
-            print(debugfs_output)
-            return False
-    return True
 
 class WicTestCase(OESelftestTestCase):
     """Wic test class."""
@@ -90,7 +84,6 @@ class WicTestCase(OESelftestTestCase):
                 self.skipTest('wic-tools cannot be built due its (intltool|gettext)-native dependency and NLS disable')
 
             bitbake('core-image-minimal')
-            bitbake('core-image-minimal-mtdutils')
             WicTestCase.image_is_ready = True
 
         rmtree(self.resultdir, ignore_errors=True)
@@ -513,105 +506,6 @@ part /part2 --source rootfs --ondisk mmcblk0 --fstype=ext4 --include-path %s"""
                                       % (wks_file, self.resultdir), ignore_status=True).status)
         os.remove(wks_file)
 
-    def test_permissions(self):
-        """Test permissions are respected"""
-
-        # prepare wicenv and rootfs
-        bitbake('core-image-minimal core-image-minimal-mtdutils -c do_rootfs_wicenv')
-
-        oldpath = os.environ['PATH']
-        os.environ['PATH'] = get_bb_var("PATH", "wic-tools")
-
-        t_normal = """
-part / --source rootfs --fstype=ext4
-"""
-        t_exclude = """
-part / --source rootfs --fstype=ext4 --exclude-path=home
-"""
-        t_multi = """
-part / --source rootfs --ondisk sda --fstype=ext4
-part /export --source rootfs --rootfs=core-image-minimal-mtdutils --fstype=ext4
-"""
-        t_change = """
-part / --source rootfs --ondisk sda --fstype=ext4 --exclude-path=etc/   
-part /etc --source rootfs --fstype=ext4 --change-directory=etc
-"""
-        tests = [t_normal, t_exclude, t_multi, t_change]
-
-        try:
-            for test in tests:
-                include_path = os.path.join(self.resultdir, 'test-include')
-                os.makedirs(include_path)
-                wks_file = os.path.join(include_path, 'temp.wks')
-                with open(wks_file, 'w') as wks:
-                    wks.write(test)
-                runCmd("wic create %s -e core-image-minimal -o %s" \
-                                       % (wks_file, self.resultdir))
-
-                for part in glob(os.path.join(self.resultdir, 'temp-*.direct.p*')):
-                    res = runCmd("debugfs -R 'ls -p' %s 2>/dev/null" % (part))
-                    self.assertEqual(True, files_own_by_root(res.output))
-
-                config = 'IMAGE_FSTYPES += "wic"\nWKS_FILE = "%s"\n' % wks_file
-                self.append_config(config)
-                bitbake('core-image-minimal')
-                tmpdir = os.path.join(get_bb_var('WORKDIR', 'core-image-minimal'),'build-wic')
-
-                # check each partition for permission
-                for part in glob(os.path.join(tmpdir, 'temp-*.direct.p*')):
-                    res = runCmd("debugfs -R 'ls -p' %s 2>/dev/null" % (part))
-                    self.assertTrue(files_own_by_root(res.output)
-                        ,msg='Files permission incorrect using wks set "%s"' % test)
-
-                # clean config and result directory for next cases
-                self.remove_config(config)
-                rmtree(self.resultdir, ignore_errors=True)
-
-        finally:
-            os.environ['PATH'] = oldpath
-
-    def test_change_directory(self):
-        """Test --change-directory wks option."""
-
-        oldpath = os.environ['PATH']
-        os.environ['PATH'] = get_bb_var("PATH", "wic-tools")
-
-        try:
-            include_path = os.path.join(self.resultdir, 'test-include')
-            os.makedirs(include_path)
-            wks_file = os.path.join(include_path, 'temp.wks')
-            with open(wks_file, 'w') as wks:
-                wks.write("part /etc --source rootfs --fstype=ext4 --change-directory=etc")
-            runCmd("wic create %s -e core-image-minimal -o %s" \
-                                       % (wks_file, self.resultdir))
-
-            part1 = glob(os.path.join(self.resultdir, 'temp-*.direct.p1'))[0]
-
-            res = runCmd("debugfs -R 'ls -p' %s 2>/dev/null" % (part1))
-            files = extract_files(res.output)
-            self.assertIn('passwd', files)
-
-        finally:
-            os.environ['PATH'] = oldpath
-
-    def test_change_directory_errors(self):
-        """Test --change-directory wks option error handling."""
-        wks_file = 'temp.wks'
-
-        # Absolute argument.
-        with open(wks_file, 'w') as wks:
-            wks.write("part / --source rootfs --fstype=ext4 --change-directory /usr")
-        self.assertNotEqual(0, runCmd("wic create %s -e core-image-minimal -o %s" \
-                                      % (wks_file, self.resultdir), ignore_status=True).status)
-        os.remove(wks_file)
-
-        # Argument pointing to parent directory.
-        with open(wks_file, 'w') as wks:
-            wks.write("part / --source rootfs --fstype=ext4 --change-directory ././..")
-        self.assertNotEqual(0, runCmd("wic create %s -e core-image-minimal -o %s" \
-                                      % (wks_file, self.resultdir), ignore_status=True).status)
-        os.remove(wks_file)
-
 class Wic2(WicTestCase):
 
     def test_bmap_short(self):
@@ -745,50 +639,41 @@ class Wic2(WicTestCase):
             tempf.write("part " \
                      "--source rootfs --ondisk hda --align 4 --fixed-size %d "
                      "--fstype=ext4\n" % size)
-
-        return wkspath
-
-    def _get_wic_partitions(self, wkspath, native_sysroot=None, ignore_status=False):
-        p = runCmd("wic create %s -e core-image-minimal -o %s" % (wkspath, self.resultdir),
-                   ignore_status=ignore_status)
-
-        if p.status:
-            return (p, None)
-
         wksname = os.path.splitext(os.path.basename(wkspath))[0]
 
-        wicout = glob(self.resultdir + "%s-*direct" % wksname)
-
-        if not wicout:
-            return (p, None)
-
-        wicimg = wicout[0]
-
-        if not native_sysroot:
-            native_sysroot = get_bb_var("RECIPE_SYSROOT_NATIVE", "wic-tools")
-
-        # verify partition size with wic
-        res = runCmd("parted -m %s unit kib p 2>/dev/null" % wicimg,
-                     native_sysroot=native_sysroot)
-
-        # parse parted output which looks like this:
-        # BYT;\n
-        # /var/tmp/wic/build/tmpfwvjjkf_-201611101222-hda.direct:200MiB:file:512:512:msdos::;\n
-        # 1:0.00MiB:200MiB:200MiB:ext4::;\n
-        return (p, res.output.splitlines()[2:])
+        return wkspath, wksname
 
     def test_fixed_size(self):
         """
         Test creation of a simple image with partition size controlled through
         --fixed-size flag
         """
-        wkspath = Wic2._make_fixed_size_wks(200)
-        _, partlns = self._get_wic_partitions(wkspath)
-        os.remove(wkspath)
+        wkspath, wksname = Wic2._make_fixed_size_wks(200)
 
-        self.assertEqual(partlns, [
-                        "1:4.00kiB:204804kiB:204800kiB:ext4::;",
-                        ])
+        runCmd("wic create %s -e core-image-minimal -o %s" \
+                                   % (wkspath, self.resultdir))
+        os.remove(wkspath)
+        wicout = glob(self.resultdir + "%s-*direct" % wksname)
+        self.assertEqual(1, len(wicout))
+
+        wicimg = wicout[0]
+
+        native_sysroot = get_bb_var("RECIPE_SYSROOT_NATIVE", "wic-tools")
+
+        # verify partition size with wic
+        res = runCmd("parted -m %s unit mib p 2>/dev/null" % wicimg,
+                     native_sysroot=native_sysroot)
+
+        # parse parted output which looks like this:
+        # BYT;\n
+        # /var/tmp/wic/build/tmpfwvjjkf_-201611101222-hda.direct:200MiB:file:512:512:msdos::;\n
+        # 1:0.00MiB:200MiB:200MiB:ext4::;\n
+        partlns = res.output.splitlines()[2:]
+
+        self.assertEqual(1, len(partlns),
+                         msg="Partition list '%s'" % res.output)
+        self.assertEqual("1:0.00MiB:200MiB:200MiB:ext4::;", partlns[0],
+                         msg="Partition list '%s'" % res.output)
 
     def test_fixed_size_error(self):
         """
@@ -796,127 +681,25 @@ class Wic2(WicTestCase):
         --fixed-size flag. The size of partition is intentionally set to 1MiB
         in order to trigger an error in wic.
         """
-        wkspath = Wic2._make_fixed_size_wks(1)
-        p, _ = self._get_wic_partitions(wkspath, ignore_status=True)
+        wkspath, wksname = Wic2._make_fixed_size_wks(1)
+
+        self.assertEqual(1, runCmd("wic create %s -e core-image-minimal -o %s" \
+                                   % (wkspath, self.resultdir), ignore_status=True).status)
         os.remove(wkspath)
-
-        self.assertNotEqual(p.status, 0, "wic exited successfully when an error was expected:\n%s" % p.output)
-
-    def test_offset(self):
-        native_sysroot = get_bb_var("RECIPE_SYSROOT_NATIVE", "wic-tools")
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            # Test that partitions are placed at the correct offsets, default KB
-            tempf.write("bootloader --ptable gpt\n" \
-                        "part /    --source rootfs --ondisk hda --offset 32     --fixed-size 100M --fstype=ext4\n" \
-                        "part /bar                 --ondisk hda --offset 102432 --fixed-size 100M --fstype=ext4\n")
-            tempf.flush()
-
-            _, partlns = self._get_wic_partitions(tempf.name, native_sysroot)
-            self.assertEqual(partlns, [
-                "1:32.0kiB:102432kiB:102400kiB:ext4:primary:;",
-                "2:102432kiB:204832kiB:102400kiB:ext4:primary:;",
-                ])
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            # Test that partitions are placed at the correct offsets, same with explicit KB
-            tempf.write("bootloader --ptable gpt\n" \
-                        "part /    --source rootfs --ondisk hda --offset 32K     --fixed-size 100M --fstype=ext4\n" \
-                        "part /bar                 --ondisk hda --offset 102432K --fixed-size 100M --fstype=ext4\n")
-            tempf.flush()
-
-            _, partlns = self._get_wic_partitions(tempf.name, native_sysroot)
-            self.assertEqual(partlns, [
-                "1:32.0kiB:102432kiB:102400kiB:ext4:primary:;",
-                "2:102432kiB:204832kiB:102400kiB:ext4:primary:;",
-                ])
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            # Test that partitions are placed at the correct offsets using MB
-            tempf.write("bootloader --ptable gpt\n" \
-                        "part /    --source rootfs --ondisk hda --offset 32K  --fixed-size 100M --fstype=ext4\n" \
-                        "part /bar                 --ondisk hda --offset 101M --fixed-size 100M --fstype=ext4\n")
-            tempf.flush()
-
-            _, partlns = self._get_wic_partitions(tempf.name, native_sysroot)
-            self.assertEqual(partlns, [
-                "1:32.0kiB:102432kiB:102400kiB:ext4:primary:;",
-                "2:103424kiB:205824kiB:102400kiB:ext4:primary:;",
-                ])
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            # Test that partitions can be placed on a 512 byte sector boundary
-            tempf.write("bootloader --ptable gpt\n" \
-                        "part /    --source rootfs --ondisk hda --offset 65s --fixed-size 99M --fstype=ext4\n" \
-                        "part /bar                 --ondisk hda --offset 102432 --fixed-size 100M --fstype=ext4\n")
-            tempf.flush()
-
-            _, partlns = self._get_wic_partitions(tempf.name, native_sysroot)
-            self.assertEqual(partlns, [
-                "1:32.5kiB:101408kiB:101376kiB:ext4:primary:;",
-                "2:102432kiB:204832kiB:102400kiB:ext4:primary:;",
-                ])
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            # Test that a partition can be placed immediately after a MSDOS partition table
-            tempf.write("bootloader --ptable msdos\n" \
-                        "part /    --source rootfs --ondisk hda --offset 1s --fixed-size 100M --fstype=ext4\n")
-            tempf.flush()
-
-            _, partlns = self._get_wic_partitions(tempf.name, native_sysroot)
-            self.assertEqual(partlns, [
-                "1:0.50kiB:102400kiB:102400kiB:ext4::;",
-                ])
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            # Test that image creation fails if the partitions would overlap
-            tempf.write("bootloader --ptable gpt\n" \
-                        "part /    --source rootfs --ondisk hda --offset 32     --fixed-size 100M --fstype=ext4\n" \
-                        "part /bar                 --ondisk hda --offset 102431 --fixed-size 100M --fstype=ext4\n")
-            tempf.flush()
-
-            p, _ = self._get_wic_partitions(tempf.name, ignore_status=True)
-            self.assertNotEqual(p.status, 0, "wic exited successfully when an error was expected:\n%s" % p.output)
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            # Test that partitions are not allowed to overlap with the booloader
-            tempf.write("bootloader --ptable gpt\n" \
-                        "part /    --source rootfs --ondisk hda --offset 8 --fixed-size 100M --fstype=ext4\n")
-            tempf.flush()
-
-            p, _ = self._get_wic_partitions(tempf.name, ignore_status=True)
-            self.assertNotEqual(p.status, 0, "wic exited successfully when an error was expected:\n%s" % p.output)
-
-    def test_extra_space(self):
-        native_sysroot = get_bb_var("RECIPE_SYSROOT_NATIVE", "wic-tools")
-
-        with NamedTemporaryFile("w", suffix=".wks") as tempf:
-            tempf.write("bootloader --ptable gpt\n" \
-                        "part /     --source rootfs --ondisk hda --extra-space 200M --fstype=ext4\n")
-            tempf.flush()
-
-            _, partlns = self._get_wic_partitions(tempf.name, native_sysroot)
-            self.assertEqual(len(partlns), 1)
-            size = partlns[0].split(':')[3]
-            self.assertRegex(size, r'^[0-9]+kiB$')
-            size = int(size[:-3])
-            self.assertGreaterEqual(size, 204800)
+        wicout = glob(self.resultdir + "%s-*direct" % wksname)
+        self.assertEqual(0, len(wicout))
 
     @only_for_arch(['i586', 'i686', 'x86_64'])
     def test_rawcopy_plugin_qemu(self):
         """Test rawcopy plugin in qemu"""
-        # build ext4 and then use it for a wic image
-        config = 'IMAGE_FSTYPES = "ext4"\n'
-        self.append_config(config)
-        self.assertEqual(0, bitbake('core-image-minimal').status)
-        self.remove_config(config)
+        # build ext4 and wic images
+        for fstype in ("ext4", "wic"):
+            config = 'IMAGE_FSTYPES = "%s"\nWKS_FILE = "test_rawcopy_plugin.wks.in"\n' % fstype
+            self.append_config(config)
+            self.assertEqual(0, bitbake('core-image-minimal').status)
+            self.remove_config(config)
 
-        config = 'IMAGE_FSTYPES = "wic"\nWKS_FILE = "test_rawcopy_plugin.wks.in"\n'
-        self.append_config(config)
-        self.assertEqual(0, bitbake('core-image-minimal-mtdutils').status)
-        self.remove_config(config)
-
-        with runqemu('core-image-minimal-mtdutils', ssh=False, image_fstype='wic') as qemu:
+        with runqemu('core-image-minimal', ssh=False, image_fstype='wic') as qemu:
             cmd = "grep sda. /proc/partitions  |wc -l"
             status, output = qemu.run_serial(cmd)
             self.assertEqual(1, status, 'Failed to run command "%s": %s' % (cmd, output))

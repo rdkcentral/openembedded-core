@@ -133,8 +133,7 @@ class OEListPackageconfigTests(OEScriptTests):
     def check_endlines(self, results,  expected_endlines): 
         for line in results.output.splitlines():
             for el in expected_endlines:
-                if line and line.split()[0] == el.split()[0] and \
-                   ' '.join(sorted(el.split())) in ' '.join(sorted(line.split())):
+                if line.split() == el.split():
                     expected_endlines.remove(el)
                     break
 

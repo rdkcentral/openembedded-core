@@ -1,7 +1,4 @@
 SUMMARY = "ALSA topology configuration files"
-DESCRIPTION = "Provides a method for audio drivers to load their mixers, \
-routing, PCMs and capabilities from user space at runtime without changing \
-any driver source code."
 HOMEPAGE = "https://alsa-project.org"
 BUGTRACKER = "https://alsa-project.org/wiki/Bug_Tracking"
 LICENSE = "BSD-3-Clause"
@@ -16,8 +13,8 @@ SRC_URI[sha256sum] = "354a43f4031c98bef1349ac722d83b2603ef439f81a1ab1eba8814c282
 inherit allarch
 
 do_install() {
-        install -d "${D}${datadir}/alsa"
-        cp -r "${S}/topology" "${D}${datadir}/alsa"
+        install -d ${D}/usr/share/alsa
+        cp -r ${S}/topology ${D}/usr/share/alsa
 }
 
 PACKAGES = "${PN}"

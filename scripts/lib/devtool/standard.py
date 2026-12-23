@@ -357,7 +357,7 @@ def _move_file(src, dst, dry_run_outdir=None, base_outdir=None):
             bb.utils.mkdirhier(dst_d)
         shutil.move(src, dst)
 
-def _copy_file(src, dst, dry_run_outdir=None, base_outdir=None):
+def _copy_file(src, dst, dry_run_outdir=None):
     """Copy a file. Creates all the directory components of destination path."""
     dry_run_suffix = ' (dry-run)' if dry_run_outdir else ''
     logger.debug('Copying %s to %s%s' % (src, dst, dry_run_suffix))
@@ -474,11 +474,7 @@ def symlink_oelocal_files_srctree(rd,srctree):
                 destpth = os.path.join(srctree, relpth, fn)
                 if os.path.exists(destpth):
                     os.unlink(destpth)
-                if relpth != '.':
-                    back_relpth = os.path.relpath(local_files_dir, root)
-                    os.symlink('%s/oe-local-files/%s/%s' % (back_relpth, relpth, fn), destpth)
-                else:
-                    os.symlink('oe-local-files/%s' % fn, destpth)
+                os.symlink('oe-local-files/%s' % fn, destpth)
                 addfiles.append(os.path.join(relpth, fn))
         if addfiles:
             bb.process.run('git add %s' % ' '.join(addfiles), cwd=srctree)
@@ -535,6 +531,7 @@ def _extract_source(srctree, keep_temp, devbranch, sync, config, basepath, works
 
     initial_rev = None
 
+    appendexisted = False
     recipefile = d.getVar('FILE')
     appendfile = recipe_to_append(recipefile, config)
     is_kernel_yocto = bb.data.inherits_class('kernel-yocto', d)
@@ -593,16 +590,6 @@ def _extract_source(srctree, keep_temp, devbranch, sync, config, basepath, works
             else:
                 task = 'do_patch'
 
-                if 'noexec' in (d.getVarFlags(task, False) or []) or 'task' not in (d.getVarFlags(task, False) or []):
-                    logger.info('The %s recipe has %s disabled. Running only '
-                                       'do_configure task dependencies' % (pn, task))
-
-                    if 'depends' in d.getVarFlags('do_configure', False):
-                        pn = d.getVarFlags('do_configure', False)['depends']
-                        pn = pn.replace('${PV}', d.getVar('PV'))
-                        pn = pn.replace('${COMPILERDEP}', d.getVar('COMPILERDEP'))
-                        task = None
-
             # Run the fetch + unpack tasks
             res = tinfoil.build_targets(pn,
                                         task,
@@ -613,17 +600,6 @@ def _extract_source(srctree, keep_temp, devbranch, sync, config, basepath, works
 
         if not res:
             raise DevtoolError('Extracting source for %s failed' % pn)
-
-        if not is_kernel_yocto and ('noexec' in (d.getVarFlags('do_patch', False) or []) or 'task' not in (d.getVarFlags('do_patch', False) or [])):
-            workshareddir = d.getVar('S')
-            if os.path.islink(srctree):
-                os.unlink(srctree)
-
-            os.symlink(workshareddir, srctree)
-
-            # The initial_rev file is created in devtool_post_unpack function that will not be executed if
-            # do_unpack/do_patch tasks are disabled so we have to directly say that source extraction was successful
-            return True, True
 
         try:
             with open(os.path.join(tempdir, 'initial_rev'), 'r') as f:
@@ -775,10 +751,20 @@ def modify(args, config, basepath, workspace):
     import oe.path
 
     if args.recipename in workspace:
-        raise DevtoolError("recipe %s is already in your workspace" %
+        if args.subparser_name == 'modify':
+            raise DevtoolError("recipe %s is already in your workspace" %
                            args.recipename)
+        else:
+            logger.warning("recipe %s is already in your workspace" % args.recipename)
+            return 1
 
-    tinfoil = setup_tinfoil(basepath=basepath, tracking=True)
+    args.tinfoil = getattr(args, 'tinfoil', False)
+
+    if args.tinfoil:
+        tinfoil = args.tinfoil
+    else:
+        tinfoil = setup_tinfoil(basepath=basepath, tracking=True)
+
     try:
         rd = parse_recipe(config, tinfoil, args.recipename, True)
         if not rd:
@@ -788,8 +774,12 @@ def modify(args, config, basepath, workspace):
         if pn != args.recipename:
             logger.info('Mapping %s to %s' % (args.recipename, pn))
         if pn in workspace:
-            raise DevtoolError("recipe %s is already in your workspace" %
+            if args.subparser_name == 'modify':
+                raise DevtoolError("recipe %s is already in your workspace" %
                             pn)
+            else:
+                logger.warning("recipe %s is already in your workspace" % pn)
+                return 1
 
         if args.srctree:
             srctree = os.path.abspath(args.srctree)
@@ -797,17 +787,30 @@ def modify(args, config, basepath, workspace):
             srctree = get_default_srctree(config, pn)
 
         if args.no_extract and not os.path.isdir(srctree):
-            raise DevtoolError("--no-extract specified and source path %s does "
+            if args.subparser_name == 'modify':
+                raise DevtoolError("--no-extract specified and source path %s does "
                             "not exist or is not a directory" %
                             srctree)
+            else:
+                logger.warning("--no-extract specified and source path %s does "
+                            "not exist or is not a directory" %
+                            srctree)
+                return 1
 
         recipefile = rd.getVar('FILE')
         appendfile = recipe_to_append(recipefile, config, args.wildcard)
         if os.path.exists(appendfile):
-            raise DevtoolError("Another variant of recipe %s is already in your "
+            if args.subparser_name == 'modify':
+                raise DevtoolError("Another variant of recipe %s is already in your "
                             "workspace (only one variant of a recipe can "
                             "currently be worked on at once)"
                             % pn)
+            else:
+                logger.warning("Another variant of recipe %s is already in your "
+                            "workspace (only one variant of a recipe can "
+                            "currently be worked on at once)"
+                            % pn)
+                return 1
 
         _check_compatible_recipe(pn, rd)
 
@@ -872,11 +875,10 @@ def modify(args, config, basepath, workspace):
             if not initial_rev:
                 return 1
             logger.info('Source tree extracted to %s' % srctree)
-            if os.path.exists(os.path.join(srctree, '.git')):
-                # Get list of commits since this revision
-                (stdout, _) = bb.process.run('git rev-list --reverse %s..HEAD' % initial_rev, cwd=srctree)
-                commits = stdout.split()
-                check_commits = True
+            # Get list of commits since this revision
+            (stdout, _) = bb.process.run('git rev-list --reverse %s..HEAD' % initial_rev, cwd=srctree)
+            commits = stdout.split()
+            check_commits = True
         else:
             if os.path.exists(os.path.join(srctree, '.git')):
                 # Check if it's a tree previously extracted by us. This is done
@@ -953,16 +955,11 @@ def modify(args, config, basepath, workspace):
 
             if bb.data.inherits_class('kernel', rd):
                 f.write('SRCTREECOVEREDTASKS = "do_validate_branches do_kernel_checkout '
-                        'do_fetch do_unpack do_kernel_configcheck"\n')
+                        'do_fetch do_unpack do_kernel_configme do_kernel_configcheck"\n')
                 f.write('\ndo_patch[noexec] = "1"\n')
                 f.write('\ndo_configure_append() {\n'
                         '    cp ${B}/.config ${S}/.config.baseline\n'
                         '    ln -sfT ${B}/.config ${S}/.config.new\n'
-                        '}\n')
-                f.write('\ndo_kernel_configme_prepend() {\n'
-                        '    if [ -e ${S}/.config ]; then\n'
-                        '        mv ${S}/.config ${S}/.config.old\n'
-                        '    fi\n'
                         '}\n')
             if rd.getVarFlag('do_menuconfig','task'):
                 f.write('\ndo_configure_append() {\n'
@@ -988,10 +985,129 @@ def modify(args, config, basepath, workspace):
         logger.info('Recipe %s now set up to build from %s' % (pn, srctree))
 
     finally:
-        tinfoil.shutdown()
+        if not args.tinfoil:
+            tinfoil.shutdown()
 
     return 0
 
+def read_workspace(basepath):
+    workspace = {}
+
+    workspace_path = os.path.join(basepath, 'workspace')
+    externalsrc_re = re.compile(r'^EXTERNALSRC(_pn-([^ =]+))? *= *"([^"]*)"$')
+    for fn in glob.glob(os.path.join(workspace_path, 'appends', '*.bbappend')):
+        with open(fn, 'r') as f:
+            pnvalues = {}
+            for line in f:
+                res = externalsrc_re.match(line.rstrip())
+                if res:
+                    recipepn = os.path.splitext(os.path.basename(fn))[0].split('_')[0]
+                    pn = res.group(2) or recipepn
+                    # Find the recipe file within the workspace, if any
+                    bbfile = os.path.basename(fn).replace('.bbappend', '.bb').replace('%', '*')
+                    recipefile = glob.glob(os.path.join(workspace_path,
+                                                        'recipes',
+                                                        recipepn,
+                                                        bbfile))
+                    if recipefile:
+                        recipefile = recipefile[0]
+                    pnvalues['srctree'] = res.group(3)
+                    pnvalues['bbappend'] = fn
+                    pnvalues['recipefile'] = recipefile
+                elif line.startswith('# srctreebase: '):
+                    pnvalues['srctreebase'] = line.split(':', 1)[1].strip()
+            if pnvalues:
+                if not pnvalues.get('srctreebase', None):
+                    pnvalues['srctreebase'] = pnvalues['srctree']
+                workspace[pn] = pnvalues
+
+    return workspace
+
+def lookup_recipe(pkgdata_dir, pkg):
+    def parse_pkgdatafile(pkgdatafile):
+        recipe = ''
+        found = False
+        with open(pkgdatafile, 'r') as f:
+            for line in f:
+                if line.startswith('PN:'):
+                    recipe = line.split(':', 1)[1].strip()
+                    found = True
+                    break
+        return (found, recipe)
+
+    providepkgpath = os.path.join(pkgdata_dir, "runtime-rprovides", pkg)
+    if os.path.exists(providepkgpath):
+        for f in os.listdir(providepkgpath):
+            if f != pkg:
+                logger.info("%s is in the RPROVIDES of %s:" % (pkg, f))
+            pkgdatafile = os.path.join(pkgdata_dir, "runtime", f)
+            found, recipe = parse_pkgdatafile(pkgdatafile)
+            if found:
+                return recipe
+
+    pkgdatafile = os.path.join(pkgdata_dir, 'runtime-reverse', pkg)
+    if os.path.exists(pkgdatafile):
+        found, recipe = parse_pkgdatafile(pkgdatafile)
+        if found:
+            return recipe
+    else:
+        raise DevtoolError("The following package could not be found: %s" % pkg)
+
+def modify_group(args, config, basepath, workspace):
+    """Entry point for the devtool 'modify-group' subcommand"""
+    import bb
+
+    def populate_recipe_list(config, tinfoil, packagegroupname):
+        d = parse_recipe(config, tinfoil, packagegroupname, True)
+        if not d:
+            return 1
+        rdepends_pn = d.getVar('RDEPENDS_%s' % packagegroupname)
+        for pkg in rdepends_pn.split():
+            pkgdata_dir = d.getVar('PKGDATA_DIR')
+            recipe = lookup_recipe(pkgdata_dir, pkg)
+            if recipe != '':
+                pd = parse_recipe(config, tinfoil, recipe, True)
+                if not pd:
+                    return 1
+                if bb.data.inherits_class('packagegroup', pd):
+                    logger.info("%s is a packagegroup" % recipe)
+                    if populate_recipe_list(config, tinfoil, recipe):
+                        raise DevtoolError('Not able to fetch recipe list for %s' % recipe)
+                else:
+                    logger.info("%s provides %s package" % (recipe, pkg))
+                    if recipe not in recipe_list:
+                        recipe_list.append(recipe)
+            else:
+                raise DevtoolError("Not able to fetch recipe for %s package" % pkg)
+
+
+    recipe_list = []
+    tinfoil = setup_tinfoil(basepath=basepath, tracking=True)
+
+    try:
+        pgd = parse_recipe(config, tinfoil, args.packagegroupname, True)
+        if not pgd:
+            raise DevtoolError('Not able to parse recipe %s' % args.packagegroupname)
+        if bb.data.inherits_class('packagegroup', pgd):
+            logger.info("%s is a valid packagegroup" % args.packagegroupname)
+            if populate_recipe_list(config, tinfoil, args.packagegroupname):
+                raise DevtoolError('Not able to fetch recipe list for %s' % args.packagegroupname)
+            logger.info("List of recipes to be modified for the packagegroup %s:\n[%s]" % (args.packagegroupname, recipe_list))
+            args.tinfoil = tinfoil
+        else:
+            raise DevtoolError('%s is not a valid packagegroup' % args.packagegroupname)
+
+        for item in recipe_list:
+            logger.info("Calling devtool modify for %s recipe" % item)
+            args.recipename  = item
+            workspace = read_workspace(basepath)
+            if modify(args, config, basepath, workspace):
+                logger.warning("devtool modify for %s recipe not successful" % item)
+
+    finally:
+        tinfoil.shutdown()
+
+    return 0
 
 def rename(args, config, basepath, workspace):
     """Entry point for the devtool 'rename' subcommand"""
@@ -1741,7 +1857,7 @@ def _update_recipe_patch(recipename, workspace, srctree, rd, appendlayerdir, wil
 
 def _guess_recipe_update_mode(srctree, rdata):
     """Guess the recipe update mode to use"""
-    src_uri = (rdata.getVar('SRC_URI') or '').split()
+    src_uri = (rdata.getVar('SRC_URI', False) or '').split()
     git_uris = [uri for uri in src_uri if uri.startswith('git://')]
     if not git_uris:
         return 'patch'
@@ -2255,6 +2371,23 @@ def register_commands(subparsers, context):
     parser_modify.add_argument('--no-overrides', '-O', action="store_true", help='Do not create branches for other override configurations')
     parser_modify.add_argument('--keep-temp', help='Keep temporary directory (for debugging)', action="store_true")
     parser_modify.set_defaults(func=modify, fixed_setup=context.fixed_setup)
+
+    parser_modify_group = subparsers.add_parser('modify-group', help='Modify the source for an existing packagegroup',
+                                       description='Sets up the build environment to modify the source for an existing packagegroup. The default behaviour is to extract the source being fetched by the recipes in the packagegroup into a git tree so you can work on it; alternatively if you already have your own pre-prepared source tree you can specify -n/--no-extract.',
+                                       group='starting', order=90)
+    parser_modify_group.add_argument('packagegroupname', help='Name of existing packagegroup to edit (just name - no version, path or extension)')
+    parser_modify_group.add_argument('srctree', nargs='?', help='Path to external source tree. If not specified, a subdirectory of %s will be used.' % defsrctree)
+    parser_modify_group.add_argument('--wildcard', '-w', action="store_true", help='Use wildcard for unversioned bbappend')
+    group = parser_modify_group.add_mutually_exclusive_group()
+    group.add_argument('--extract', '-x', action="store_true", help='Extract source for recipes in packagegroup (default)')
+    group.add_argument('--no-extract', '-n', action="store_true", help='Do not extract source, expect it to exist')
+    group = parser_modify_group.add_mutually_exclusive_group()
+    group.add_argument('--same-dir', '-s', help='Build in same directory as source', action="store_true")
+    group.add_argument('--no-same-dir', help='Force build in a separate build directory', action="store_true")
+    parser_modify_group.add_argument('--branch', '-b', default="devtool", help='Name for development branch to checkout (when not using -n/--no-extract) (default "%(default)s")')
+    parser_modify_group.add_argument('--no-overrides', '-O', action="store_true", help='Do not create branches for other override configurations')
+    parser_modify_group.add_argument('--keep-temp', help='Keep temporary directory (for debugging)', action="store_true")
+    parser_modify_group.set_defaults(func=modify_group, fixed_setup=context.fixed_setup)
 
     parser_extract = subparsers.add_parser('extract', help='Extract the source for an existing recipe',
                                        description='Extracts the source for an existing recipe',

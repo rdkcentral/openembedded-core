@@ -1,14 +1,9 @@
 SUMMARY = "Script-directed dynamic tracing and performance analysis tool for Linux"
-DESCRIPTION = "It provides free software infrastructure to simplify the \
-gathering of information about the running Linux system. This assists \
-diagnosis of a performance or functional problem."
 HOMEPAGE = "https://sourceware.org/systemtap/"
 
 require systemtap_git.inc
 
-SRC_URI += "file://0001-improve-reproducibility-for-c-compiling.patch \
-            file://0001-gcc12-c-compatibility-re-tweak-for-rhel6-use-functio.patch \
-           "
+SRC_URI += "file://0001-improve-reproducibility-for-c-compiling.patch"
 
 DEPENDS = "elfutils"
 

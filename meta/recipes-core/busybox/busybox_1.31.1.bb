@@ -48,17 +48,7 @@ SRC_URI = "https://busybox.net/downloads/busybox-${PV}.tar.bz2;name=tarball \
            file://0001-Remove-syscall-wrappers-around-clock_gettime-closes-.patch \
            file://0001-Remove-stime-function-calls.patch \
            file://0001-sysctl-ignore-EIO-of-stable_secret-below-proc-sys-ne.patch \
-           file://busybox-CVE-2018-1000500.patch \
-           file://0001-hwclock-make-glibc-2.31-compatible.patch \
-           file://0001-decompress_gunzip-Fix-DoS-if-gzip-is-corrupt.patch \
-           file://0001-mktemp-add-tmpdir-option.patch \
-           file://CVE-2021-42374.patch \
-           file://CVE-2021-42376.patch \
-           file://CVE-2021-423xx-awk.patch \
-           file://CVE-2022-48174.patch \
-           file://0001-libbb-sockaddr2str-ensure-only-printable-characters-.patch \
-           file://0002-nslookup-sanitize-all-printed-strings-with-printable.patch \
-           "
+"
 SRC_URI_append_libc-musl = " file://musl.cfg "
 
 SRC_URI[tarball.md5sum] = "70913edaf2263a157393af07565c17f0"

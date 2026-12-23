@@ -67,7 +67,7 @@ class LtpTest(LtpTestBase):
     def runltp(self, ltp_group):
             cmd = '/opt/ltp/runltp -f %s -p -q -r /opt/ltp -l /opt/ltp/results/%s -I 1 -d /opt/ltp' % (ltp_group, ltp_group)
             starttime = time.time()
-            (status, output) = self.target.run(cmd, timeout=1200)
+            (status, output) = self.target.run(cmd)
             endtime = time.time()
 
             with open(os.path.join(self.ltptest_log_dir, "%s-raw.log" % ltp_group), 'w') as f:
@@ -78,10 +78,9 @@ class LtpTest(LtpTestBase):
             # copy nice log from DUT
             dst = os.path.join(self.ltptest_log_dir, "%s" %  ltp_group )
             remote_src = "/opt/ltp/results/%s" % ltp_group 
-            (status, output) = self.target.copyFrom(remote_src, dst, True)
+            (status, output) = self.target.copyFrom(remote_src, dst)
             msg = 'File could not be copied. Output: %s' % output
-            if status:
-                self.target.logger.warning(msg)
+            self.assertEqual(status, 0, msg=msg)
 
             parser = LtpParser()
             results, sections  = parser.parse(dst)

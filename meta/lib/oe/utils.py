@@ -193,7 +193,7 @@ def parallel_make(d, makeinst=False):
 
         return int(v)
 
-    return ''
+    return None
 
 def parallel_make_argument(d, fmt, limit=None, makeinst=False):
     """
@@ -481,8 +481,7 @@ class ThreadedWorker(Thread):
             try:
                 func(self, *args, **kargs)
             except Exception as e:
-                # Eat all exceptions
-                bb.mainlogger.debug("Worker task raised %s" % e, exc_info=e)
+                print(e)
             finally:
                 self.tasks.task_done()
 

@@ -34,7 +34,6 @@ SRC_URI = "https://download.samba.org/pub/${BPN}/${BP}.tar.gz \
            file://0001-ppp-Remove-unneeded-include.patch \
            file://ppp-2.4.7-DES-openssl.patch \
            file://0001-pppd-Fix-bounds-check-in-EAP-code.patch \
-           file://CVE-2022-4603.patch \
 "
 
 SRC_URI_append_libc-musl = "\
@@ -42,10 +41,6 @@ SRC_URI_append_libc-musl = "\
 "
 SRC_URI[md5sum] = "78818f40e6d33a1d1de68a1551f6595a"
 SRC_URI[sha256sum] = "02e0a3dd3e4799e33103f70ec7df75348c8540966ee7c948e4ed8a42bbccfb30"
-
-# This CVE is specific to a patch applied by Ubuntu that is not used by
-# OpenEmbedded.
-CVE_CHECK_WHITELIST += "CVE-2020-15704"
 
 inherit autotools-brokensep systemd
 
