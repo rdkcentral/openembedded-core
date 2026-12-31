@@ -10,7 +10,7 @@ dot-matrix, inkjet and laser models. \
 HOMEPAGE = "http://www.ghostscript.com"
 SECTION = "console/utils"
 
-LICENSE = "AGPL-3.0-or-later"
+LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=f98ffa763e50cded76f49bce73aade16"
 
 DEPENDS = "ghostscript-native tiff jpeg fontconfig cups libpng"
@@ -22,14 +22,6 @@ UPSTREAM_CHECK_REGEX = "(?P<pver>\d+(\.\d+)+)\.tar"
 # As of ghostscript 9.54.0 the jpeg issue in the CVE is present in the gs jpeg sources
 # however we use an external jpeg which doesn't have the issue.
 CVE_CHECK_IGNORE += "CVE-2013-6629"
-# Issue in the GhostPCL. GhostPCL not part of this GhostScript recipe.
-CVE_CHECK_IGNORE += "CVE-2023-38560 CVE-2024-46954"
-# Vulnerable code was introduced in 9.56.0, so 9.55.0 is not affected yet
-CVE_CHECK_IGNORE += "CVE-2024-29507 CVE-2025-27833"
-# Only impacts codepaths relevant for Windows builds
-CVE_CHECK_IGNORE += "CVE-2025-27837"
-# Vulnerable code was introduced later, so 9.55.0 is not affected yet
-CVE_CHECK_IGNORE += "CVE-2025-46646"
 
 def gs_verdir(v):
     return "".join(v.split("."))
@@ -42,43 +34,6 @@ SRC_URI_BASE = "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/d
                 file://avoid-host-contamination.patch \
                 file://mkdir-p.patch \
                 file://CVE-2022-2085.patch \
-                file://cve-2023-28879.patch \
-                file://CVE-2023-36664-0001.patch \
-                file://CVE-2023-36664-0002.patch \
-                file://CVE-2023-38559.patch \
-                file://CVE-2023-43115.patch \
-                file://CVE-2023-46751.patch \
-                file://CVE-2024-33870.patch \
-                file://CVE-2024-33869-0001.patch \
-                file://CVE-2024-33869-0002.patch \
-                file://CVE-2024-33871-0001.patch \
-                file://CVE-2024-33871-0002.patch \
-                file://CVE-2024-29510.patch \
-                file://CVE-2023-52722.patch \
-                file://CVE-2024-29511-0001.patch \
-                file://CVE-2024-29511-0002.patch \
-                file://CVE-2024-29509.patch \
-                file://CVE-2024-29506.patch \
-                file://CVE-2024-29508-1.patch \
-                file://CVE-2024-29508-2.patch \
-                file://CVE-2023-46361.patch \
-                file://CVE-2024-46951.patch \
-                file://CVE-2024-46952.patch \
-                file://CVE-2024-46953.patch \
-                file://CVE-2024-46955.patch \
-                file://CVE-2024-46956.patch \
-                file://CVE-2025-27830.patch \
-                file://CVE-2025-27831-pre1.patch \
-                file://CVE-2025-27831.patch \
-                file://CVE-2025-27832.patch \
-                file://CVE-2025-27834.patch \
-                file://CVE-2025-27835.patch \
-                file://CVE-2025-27836-1.patch \
-                file://CVE-2025-27836-2.patch \
-                file://CVE-2025-48708.patch \
-                file://CVE-2025-59798.patch \
-                file://CVE-2025-59799.patch \
-                file://CVE-2025-59800.patch \
 "
 
 SRC_URI = "${SRC_URI_BASE} \

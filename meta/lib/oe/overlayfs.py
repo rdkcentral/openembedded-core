@@ -38,11 +38,7 @@ def unitFileList(d):
             bb.fatal("Missing required mount point for OVERLAYFS_MOUNT_POINT[%s] in your MACHINE configuration" % mountPoint)
 
     for mountPoint in overlayMountPoints:
-        mountPointList = d.getVarFlag('OVERLAYFS_WRITABLE_PATHS', mountPoint)
-        if not mountPointList:
-            bb.debug(1, "No mount points defined for %s flag, don't add to file list", mountPoint)
-            continue
-        for path in mountPointList.split():
+        for path in d.getVarFlag('OVERLAYFS_WRITABLE_PATHS', mountPoint).split():
             fileList.append(mountUnitName(path))
             fileList.append(helperUnitName(path))
 

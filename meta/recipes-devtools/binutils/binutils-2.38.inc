@@ -18,7 +18,7 @@ SRCBRANCH ?= "binutils-2_38-branch"
 
 UPSTREAM_CHECK_GITTAGREGEX = "binutils-(?P<pver>\d+_(\d_?)*)"
 
-SRCREV ?= "9bee8d65d32ac1480997c13ce76ae7991180f1ed"
+SRCREV ?= "5c0b4ee406035917d0e50aa138194fab57ae6bf8"
 BINUTILS_GIT_URI ?= "git://sourceware.org/git/binutils-gdb.git;branch=${SRCBRANCH};protocol=git"
 SRC_URI = "\
      ${BINUTILS_GIT_URI} \
@@ -34,62 +34,6 @@ SRC_URI = "\
      file://0013-Avoid-as-info-race-condition.patch \
      file://0014-CVE-2019-1010204.patch \
      file://0015-CVE-2022-38533.patch \
-     file://0016-CVE-2022-35205.patch \
-     file://0017-CVE-2022-38127-1.patch \
-     file://0017-CVE-2022-38127-2.patch \
-     file://0017-CVE-2022-38127-3.patch \
-     file://0017-CVE-2022-38127-4.patch \
-     file://0018-CVE-2022-38128-1.patch \
-     file://0018-CVE-2022-38128-2.patch \
-     file://0018-CVE-2022-38128-3.patch \
-     file://0019-CVE-2022-4285.patch \
-     file://0020-CVE-2023-22608-1.patch \
-     file://0020-CVE-2023-22608-2.patch \
-     file://0020-CVE-2023-22608-3.patch \
-     file://0021-CVE-2023-1579-1.patch \
-     file://0021-CVE-2023-1579-2.patch \
-     file://0021-CVE-2023-1579-3.patch \
-     file://0021-CVE-2023-1579-4.patch \
-     file://0022-CVE-2023-25584-1.patch \
-     file://0022-CVE-2023-25584-2.patch \
-     file://0022-CVE-2023-25584-3.patch \
-     file://0023-CVE-2023-25585.patch \
-     file://0026-CVE-2023-1972.patch \
-     file://0025-CVE-2023-25588.patch \
-     file://0027-CVE-2022-47008.patch \
-     file://0028-CVE-2022-47011.patch \
-     file://0029-CVE-2022-48065-1.patch \
-     file://0029-CVE-2022-48065-2.patch \
-     file://0029-CVE-2022-48065-3.patch \
-     file://0030-CVE-2022-44840.patch \
-     file://0031-CVE-2022-45703-1.patch \
-     file://0031-CVE-2022-45703-2.patch \
-     file://0031-CVE-2022-47695.patch \
-     file://CVE-2022-48063.patch \
-     file://0032-CVE-2022-47010.patch \
-     file://0033-CVE-2022-47007.patch \
-     file://0034-CVE-2022-48064.patch \
-     file://0035-CVE-2023-39129.patch \
-     file://0036-CVE-2023-39130.patch \
-     file://0037-CVE-2024-53589.patch \
-     file://0038-CVE-2025-0840.patch \
-     file://0039-CVE-2025-1178.patch \
-     file://0040-CVE-2025-1180.patch \
-     file://0040-CVE-2025-1182.patch \
-     file://0041-CVE-2025-5244.patch \
-     file://0042-CVE-2025-5245.patch \
-     file://0043-CVE-2025-7546.patch \
-     file://0043-CVE-2025-7545.patch \
-     file://0044-CVE-2025-11082.patch \
-     file://0045-CVE-2025-11083.patch \
-     file://0046-CVE-2025-11081.patch \
-     file://0047-CVE-2025-8225.patch \
-     file://CVE-2025-11412.patch \
-     file://CVE-2025-11413.patch \
-     file://0048-CVE-2025-11494.patch \
-     file://0049-CVE-2025-11839.patch \
-     file://0050-CVE-2025-11840.patch \
-     file://CVE-2025-1181-pre.patch \
-     file://CVE-2025-1181.patch \
+     file://0016-CVE-2022-38126.patch \
 "
 S  = "${WORKDIR}/git"

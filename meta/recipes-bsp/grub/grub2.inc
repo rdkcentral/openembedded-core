@@ -32,37 +32,6 @@ SRC_URI = "${GNU_MIRROR}/grub/grub-${PV}.tar.gz \
            file://CVE-2022-28734-net-http-Fix-OOB-write-for-split-http-headers.patch \
            file://CVE-2022-28734-net-http-Error-out-on-headers-with-LF-without-CR.patch \
            file://CVE-2022-28735-kern-efi-sb-Reject-non-kernel-files-in-the-shim_lock.patch \
-           file://0001-font-Fix-size-overflow-in-grub_font_get_glyph_intern.patch \
-           file://CVE-2022-2601.patch \
-           file://CVE-2022-3775.patch \
-           file://loader-efi-chainloader-Simplify-the-loader-state.patch \
-           file://commands-boot-Add-API-to-pass-context-to-loader.patch \
-           file://CVE-2022-28736-loader-efi-chainloader-Use-grub_loader_set_ex.patch \
-	   file://CVE-2023-4692.patch \
-           file://CVE-2023-4693.patch \
-           file://0001-fs-fat-Don-t-error-when-mtime-is-0.patch \
-           file://0001-misc-Implement-grub_strlcpy.patch \
-           file://CVE-2024-45774.patch \
-           file://CVE-2024-45775.patch \
-           file://CVE-2024-45776.patch \
-           file://CVE-2024-45777.patch \
-           file://CVE-2024-45778_CVE-2024-45779.patch \
-           file://CVE-2024-45780.patch \
-           file://CVE-2024-45781.patch \
-           file://CVE-2024-45782_CVE-2024-56737.patch \
-           file://CVE-2024-45783.patch \
-           file://CVE-2025-0622-01.patch \
-           file://CVE-2025-0622-02.patch \
-           file://CVE-2025-0622-03.patch \
-           file://CVE-2025-0624.patch \
-           file://CVE-2025-0677_CVE-2025-0684_CVE-2025-0685_CVE-2025-0686_CVE-2025-0689.patch \
-           file://CVE-2025-0678_CVE-2025-1125.patch \
-           file://CVE-2025-0690.patch \
-           file://CVE-2025-1118.patch \
-           file://CVE-2024-56738.patch \
-           file://CVE-2025-61661.patch \
-           file://CVE-2025-61662.patch \
-           file://CVE-2025-61663_61664.patch \
 "
 
 SRC_URI[sha256sum] = "23b64b4c741569f9426ed2e3d0e6780796fca081bee4c99f62aa3f53ae803f5f"
@@ -71,10 +40,6 @@ SRC_URI[sha256sum] = "23b64b4c741569f9426ed2e3d0e6780796fca081bee4c99f62aa3f53ae
 CVE_CHECK_IGNORE += "CVE-2019-14865"
 # Applies only to SUSE
 CVE_CHECK_IGNORE += "CVE-2021-46705"
-# not-applicable-platform: Applies only to RHEL/Fedora
-CVE_CHECK_IGNORE += "CVE-2024-1048 CVE-2023-4001"
-# not-applicable-platform: Applies only to Ubuntu
-CVE_CHECK_IGNORE += "CVE-2024-2312"
 
 DEPENDS = "flex-native bison-native gettext-native"
 

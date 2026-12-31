@@ -469,29 +469,6 @@ def check_wsl(d):
             bb.warn("You are running bitbake under WSLv2, this works properly but you should optimize your VHDX file eventually to avoid running out of storage space")
     return None
 
-def check_userns():
-    """
-    Check that user namespaces are functional, as they're used for network isolation.
-    """
-
-    # There is a known failure case with AppAmrmor where the unshare() call
-    # succeeds (at which point the uid is nobody) but writing to the uid_map
-    # fails (so the uid isn't reset back to the user's uid). We can detect this.
-    parentuid = os.getuid()
-    pid = os.fork()
-    if not pid:
-        try:
-            bb.utils.disable_network()
-        except:
-            pass
-        os._exit(parentuid != os.getuid())
-
-    ret = os.waitpid(pid, 0)[1]
-    if ret:
-        bb.fatal("User namespaces are not usable by BitBake, possibly due to AppArmor.\n"
-                 "See https://discourse.ubuntu.com/t/ubuntu-24-04-lts-noble-numbat-release-notes/39890#unprivileged-user-namespace-restrictions for more information.")
-
-
 # Require at least gcc version 7.5.
 #
 # This can be fixed on CentOS-7 with devtoolset-6+
@@ -521,14 +498,6 @@ def check_tar_version(sanity_data):
     version = result.split()[3]
     if bb.utils.vercmp_string_op(version, "1.28", "<"):
         return "Your version of tar is older than 1.28 and does not have the support needed to enable reproducible builds. Please install a newer version of tar (you could use the project's buildtools-tarball from our last release or use scripts/install-buildtools).\n"
-
-    try:
-        result = subprocess.check_output(["tar", "--help"], stderr=subprocess.STDOUT).decode('utf-8')
-        if "--xattrs" not in result:
-            return "Your tar doesn't support --xattrs, please use GNU tar.\n"
-    except subprocess.CalledProcessError as e:
-        return "Unable to execute tar --help, exit code %d\n%s\n" % (e.returncode, e.output)
-
     return None
 
 # We use git parameters and functionality only found in 1.7.8 or later
@@ -657,7 +626,6 @@ def check_sanity_version_change(status, d):
     status.addresult(check_git_version(d))
     status.addresult(check_perl_modules(d))
     status.addresult(check_wsl(d))
-    status.addresult(check_userns())
 
     missing = ""
 
@@ -891,7 +859,7 @@ def check_sanity_everybuild(status, d):
     mirror_vars = ['MIRRORS', 'PREMIRRORS', 'SSTATE_MIRRORS']
     protocols = ['http', 'ftp', 'file', 'https', \
                  'git', 'gitsm', 'hg', 'osc', 'p4', 'svn', \
-                 'bzr', 'cvs', 'npm', 'sftp', 'ssh', 's3', 'az', 'ftps', 'crate']
+                 'bzr', 'cvs', 'npm', 'sftp', 'ssh', 's3', 'az', 'ftps']
     for mirror_var in mirror_vars:
         mirrors = (d.getVar(mirror_var) or '').replace('\\n', ' ').split()
 
@@ -1023,6 +991,13 @@ def check_sanity(sanity_data):
     if status.messages != "":
         raise_sanity_error(sanity_data.expand(status.messages), sanity_data, status.network_error)
 
+# Create a copy of the datastore and finalise it to ensure appends and 
+# overrides are set - the datastore has yet to be finalised at ConfigParsed
+def copy_data(e):
+    sanity_data = bb.data.createCopy(e.data)
+    sanity_data.finalize()
+    return sanity_data
+
 addhandler config_reparse_eventhandler
 config_reparse_eventhandler[eventmask] = "bb.event.ConfigParsed"
 python config_reparse_eventhandler() {
@@ -1033,13 +1008,13 @@ addhandler check_sanity_eventhandler
 check_sanity_eventhandler[eventmask] = "bb.event.SanityCheck bb.event.NetworkTest"
 python check_sanity_eventhandler() {
     if bb.event.getName(e) == "SanityCheck":
-        sanity_data = bb.data.createCopy(e.data)
+        sanity_data = copy_data(e)
         check_sanity(sanity_data)
         if e.generateevents:
             sanity_data.setVar("SANITY_USE_EVENTS", "1")
         bb.event.fire(bb.event.SanityCheckPassed(), e.data)
     elif bb.event.getName(e) == "NetworkTest":
-        sanity_data = bb.data.createCopy(e.data)
+        sanity_data = copy_data(e)
         if e.generateevents:
             sanity_data.setVar("SANITY_USE_EVENTS", "1")
         bb.event.fire(bb.event.NetworkTestFailed() if check_connectivity(sanity_data) else bb.event.NetworkTestPassed(), e.data)

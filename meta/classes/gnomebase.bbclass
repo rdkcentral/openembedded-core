@@ -1,5 +1,5 @@
 def gnome_verdir(v):
-    return ".".join(v.split(".")[:-1]) or v
+    return ".".join(v.split(".")[:-1])
 
 
 GNOME_COMPRESS_TYPE ?= "xz"

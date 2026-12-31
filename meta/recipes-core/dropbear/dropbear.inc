@@ -27,15 +27,7 @@ SRC_URI = "http://matt.ucc.asn.au/dropbear/releases/dropbear-${PV}.tar.bz2 \
            file://dropbear.socket \
            file://dropbear.default \
            ${@bb.utils.contains('DISTRO_FEATURES', 'pam', '${PAM_SRC_URI}', '', d)} \
-           ${@bb.utils.contains('PACKAGECONFIG', 'disable-weak-ciphers', 'file://dropbear-disable-weak-ciphers.patch', '', d)} \
-	   file://CVE-2021-36369.patch \
-	   file://CVE-2023-36328.patch \
-	   file://CVE-2023-48795.patch \
-           file://0001-Add-m_snprintf-that-won-t-return-negative.patch \
-           file://0001-Handle-arbitrary-length-paths-and-commands-in-multih.patch \
-           file://CVE-2025-47203.patch \
-           file://CVE-2019-6111.patch \
-	   "
+           ${@bb.utils.contains('PACKAGECONFIG', 'disable-weak-ciphers', 'file://dropbear-disable-weak-ciphers.patch', '', d)} "
 
 PAM_SRC_URI = "file://0005-dropbear-enable-pam.patch \
                file://0006-dropbear-configuration-file.patch \

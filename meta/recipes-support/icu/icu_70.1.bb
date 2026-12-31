@@ -107,7 +107,6 @@ SRC_URI = "${BASE_SRC_URI};name=code \
            file://filter.json \
            file://fix-install-manx.patch \
            file://0001-icu-Added-armeb-support.patch \
-           file://CVE-2025-5222.patch \
            "
 
 SRC_URI:append:class-target = "\

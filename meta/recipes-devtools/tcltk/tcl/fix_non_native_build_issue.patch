@@ -1,4 +1,4 @@
-Upstream-Status: Inappropriate [upstream does not support installed tests]
+Upstream-Status: Pending
 
 Index: unix/Makefile.in
 ===================================================================

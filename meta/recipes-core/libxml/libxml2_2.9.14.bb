@@ -13,7 +13,7 @@ DEPENDS = "zlib virtual/libiconv"
 
 inherit gnomebase
 
-SRC_URI += "http://www.w3.org/XML/Test/xmlts20080827.tar;subdir=${BP};name=testtar \
+SRC_URI += "http://www.w3.org/XML/Test/xmlts20080827.tar.gz;subdir=${BP};name=testtar \
            file://libxml-64bit.patch \
            file://runtest.patch \
            file://run-ptest \
@@ -23,35 +23,10 @@ SRC_URI += "http://www.w3.org/XML/Test/xmlts20080827.tar;subdir=${BP};name=testt
            file://remove-fuzz-from-ptests.patch \
            file://libxml-m4-use-pkgconfig.patch \
            file://0001-Port-gentest.py-to-Python-3.patch \
-           file://CVE-2022-40303.patch \
-           file://CVE-2022-40304.patch \
-           file://CVE-2023-28484.patch \
-           file://CVE-2023-29469.patch \
-           file://CVE-2023-39615-0001.patch \
-           file://CVE-2023-39615-0002.patch \
-           file://CVE-2023-45322-1.patch \
-           file://CVE-2023-45322-2.patch \
-           file://CVE-2024-25062.patch \
-           file://CVE-2024-34459.patch \
-           file://CVE-2022-49043.patch \
-           file://CVE-2025-27113.patch \
-           file://CVE-2024-56171.patch \
-           file://CVE-2025-24928.patch \
-           file://CVE-2025-32414.patch \
-           file://CVE-2025-32415.patch \
-           file://CVE-2025-6021.patch \
-           file://CVE-2025-49794-CVE-2025-49796.patch \
-           file://CVE-2025-6170.patch \
-           file://CVE-2025-9714.patch \
-           file://CVE-2025-7425.patch \
-           file://CVE-2026-0990.patch \
-           file://CVE-2026-0992-01.patch \
-           file://CVE-2026-0992-02.patch \
-           file://CVE-2026-0992-03.patch \
            "
 
 SRC_URI[archive.sha256sum] = "60d74a257d1ccec0475e749cba2f21559e48139efba6ff28224357c7c798dfee"
-SRC_URI[testtar.sha256sum] = "9b2c865aba66c6429ca301a7ef048d7eca2cdb7a9106184416710853c7b37d0d"
+SRC_URI[testtar.sha256sum] = "96151685cec997e1f9f3387e3626d61e6284d4d6e66e0e440c209286c03e9cc7"
 
 BINCONFIG = "${bindir}/xml2-config"
 
